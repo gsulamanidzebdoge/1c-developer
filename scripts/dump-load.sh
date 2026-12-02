@@ -21,7 +21,7 @@ V8PWD="${V8PWD:-}"
 AUTH=()
 if [[ -n "$V8USER" ]]; then AUTH=(/N "$V8USER" /P "$V8PWD"); fi
 if [[ -z "${V8:-}" ]]; then
-  V8="$(ls -d /opt/1cv8/x86_64/8.3.*/1cv8 2>/dev/null | sort -V | tail -n 1 || true)"
+  V8="$(ls -d /opt/1cv8/x86_64/8.*/1cv8 2>/dev/null | sort -V | tail -n 1 || true)"
 fi
 
 MODE="${1:-}"; A="${2:-}"; B="${3:-}"

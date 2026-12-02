@@ -20,7 +20,8 @@ Reference for writing correct, fast 1C queries. Code uses Russian-syntax query l
 ИЗ
     Документ.РеализацияТоваров.Товары КАК Товары
 ГДЕ
-    Товары.Ссылка.Дата МЕЖДУ &НачалоПериода И &КонецПериода
+    Товары.Ссылка.Проведен
+    И Товары.Ссылка.Дата МЕЖДУ &НачалоПериода И &КонецПериода
 СГРУППИРОВАТЬ ПО
     Товары.Номенклатура
 ИМЕЮЩИЕ
@@ -31,7 +32,9 @@ Reference for writing correct, fast 1C queries. Code uses Russian-syntax query l
     СУММА(Количество) ПО ОБЩИЕ
 ```
 
-Useful constructs: `ВЫБОР КОГДА ... ТОГДА ... ИНАЧЕ ... КОНЕЦ` (CASE), joins `ЛЕВОЕ/ВНУТРЕННЕЕ/ПОЛНОЕ СОЕДИНЕНИЕ`, `ОБЪЕДИНИТЬ ВСЕ` (UNION ALL — prefer over `ОБЪЕДИНИТЬ` unless you truly need de-duplication), `ПЕРВЫЕ N` (TOP), `РАЗЛИЧНЫЕ` (DISTINCT), `ЕСТЬNULL`/`ЕСТЬ NULL`, parameters with `&`.
+Note two details above: filter `Товары.Ссылка.Проведен` so unposted/marked-for-deletion documents are excluded, and pass `КонецДня(КонецПериода)` (`23:59:59`) into `&КонецПериода` so a midnight date doesn't silently drop the final day. On high-volume databases, prefer a turnover accumulation register's `.Обороты` virtual table over scanning document tabular sections.
+
+Useful constructs: `ВЫБОР КОГДА ... ТОГДА ... ИНАЧЕ ... КОНЕЦ` (CASE), joins `ЛЕВОЕ/ВНУТРЕННЕЕ/ПОЛНОЕ СОЕДИНЕНИЕ`, `ОБЪЕДИНИТЬ ВСЕ` (UNION ALL — prefer over `ОБЪЕДИНИТЬ` unless you truly need de-duplication), `ПЕРВЫЕ N` (TOP), `РАЗЛИЧНЫЕ` (DISTINCT), `ЕСТЬNULL`/`ЕСТЬ NULL`, `ВЫРАЗИТЬ(... КАК ...)` (CAST for composite types), parameters with `&`.
 
 ## Virtual tables — the key to register performance
 
@@ -58,22 +61,30 @@ Do **not** recompute balances or turnovers by summing over documents. Registers 
 ГДЕ Остатки.Склад = &Склад
 ```
 
+**Period boundary asymmetry (classic bug):**
+- `.Остатки(&Дата, ...)` is **exclusive** of `&Дата` (`ВидГраницы.Исключая`) — documents recorded at that exact second are *not* included. To include them (e.g., end-of-day balance or a document's own movements after `Движения.Записать()`), pass `Новый Граница(КонецДня(Дата), ВидГраницы.Включая)` or `Новый Граница(МоментВремени(), ВидГраницы.Включая)`. Passing empty `,` reads the current totals directly.
+- `.СрезПоследних(&Дата, ...)` is **inclusive** of `&Дата` by default.
+
 ## Temp tables and batch queries (пакетные запросы)
 
-For complex logic, stage intermediate sets into temp tables with `ПОМЕСТИТЬ` and join against them, instead of nesting subqueries. Use a `МенеджерВременныхТаблиц` to share temp tables across a batch.
+For complex logic, stage intermediate sets into temp tables with `ПОМЕСТИТЬ` and join against them, instead of nesting subqueries. Use a `МенеджерВременныхТаблиц` to share temp tables across queries (and call `.Закрыть()` when done). Drop intermediate temp tables with `УНИЧТОЖИТЬ <ИмяВТ>` once they are no longer needed in long batches.
 
 ```sql
 ВЫБРАТЬ Номенклатура.Ссылка КАК Номенклатура
 ПОМЕСТИТЬ ВыбраннаяНоменклатура
 ИЗ Справочник.Номенклатура КАК Номенклатура
 ГДЕ Номенклатура.ГруппаТоваров = &Группа
+ИНДЕКСИРОВАТЬ ПО
+    Номенклатура
 ;
 ВЫБРАТЬ Остатки.Номенклатура, Остатки.КоличествоОстаток
-ИЗ РегистрНакопления.ТоварыНаСкладах.Остатки(&НаДату, 
+ИЗ РегистрНакопления.ТоварыНаСкладах.Остатки(&НаДату,
         Номенклатура В (ВЫБРАТЬ Номенклатура ИЗ ВыбраннаяНоменклатура)) КАК Остатки
+;
+УНИЧТОЖИТЬ ВыбраннаяНоменклатура
 ```
 
-Indexing a temp table you will join on (`ИНДЕКСИРОВАТЬ ПО`) helps when it is large.
+When passing an external `ТаблицаЗначений` into a query (`ИЗ &ТЗ КАК Т`), every column used in joins or conditions **must** have an explicit `ОписаниеТипов` — untyped columns force composite-type scans or raise a query error.
 
 ## The optimization checklist
 
@@ -81,12 +92,12 @@ Indexing a temp table you will join on (`ИНДЕКСИРОВАТЬ ПО`) helps
 2. **Use virtual tables** for balances/turnovers/slices instead of aggregating raw documents.
 3. **Filter inside virtual-table parameters**, not in the outer `ГДЕ`.
 4. **Select only needed columns.** Don't `ВЫБРАТЬ *`-style pull everything; wide rows cost memory and network.
-5. **Index-friendly conditions.** Don't wrap an indexed field in a function in the `ГДЕ` (e.g., avoid comparing on a computed expression of an indexed field). Filter on the field directly.
+5. **Index-friendly conditions.** Don't wrap an indexed field in a function in `ГДЕ`, and avoid `ИЛИ` (OR) across indexed conditions in `ГДЕ`/`ПО` (split with `ОБЪЕДИНИТЬ ВСЕ` or temp tables so SQL can use index seeks).
 6. **Avoid `ПОДОБНО '%text%'`** with a leading wildcard — it cannot use an index. Anchor patterns where possible.
 7. **Prefer `ОБЪЕДИНИТЬ ВСЕ`** over `ОБЪЕДИНИТЬ` unless de-duplication is required.
-8. **Join on indexed/typed fields**; beware joins on fields of composite (составной) type, which are slow — narrow the type first.
-9. **Watch `.Ссылка.Реквизит` dotted access** through references in filters; for hot paths, join the referenced table explicitly so the optimizer can use indexes.
-10. **Use temp tables** to break up heavy nested subqueries and to constrain virtual tables by a pre-filtered set. Don't join a virtual table (`.Остатки`, `.Обороты`, `.СрезПоследних`) directly — put its result into a temp table first and join that; the 1C standards advise against direct joins with virtual tables, and bsl-language-server reports them as `JoinWithVirtualTable`.
+8. **Narrow composite types (`составной тип`).** Joins or dereferences on composite-type fields scan every referenced table — filter with `ССЫЛКА` or cast with `ВЫРАЗИТЬ(Поле КАК Справочник.Номенклатура)` first.
+9. **Watch `ЛЕВОЕ СОЕДИНЕНИЕ` filters and `.Ссылка.Реквизит` chains.** Filtering the *right* table of a `ЛЕВОЕ СОЕДИНЕНИЕ` inside `ГДЕ` silently turns it into an inner join (filter in `ПО` or pre-filter in a temp table). For hot paths, join referenced tables explicitly instead of deep dotted dereferences.
+10. **Use indexed temp tables — never join virtual tables or subqueries directly.** Put `.Остатки`/`.Обороты`/`.СрезПоследних` or subqueries into an indexed temp table (`ПОМЕСТИТЬ ... ИНДЕКСИРОВАТЬ ПО`) before joining (`bsl-language-server` flags direct virtual-table joins as `JoinWithVirtualTable`).
 
 ## Anti-patterns to avoid
 

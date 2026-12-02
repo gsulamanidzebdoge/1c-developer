@@ -41,7 +41,7 @@ A frequent mistake is storing status/type as a string in a catalog or document a
 
 ## Register types in depth
 
-**Accumulation register, balance kind (остатки):** has dimensions (Измерения — e.g., Склад, Номенклатура), resources (Ресурсы — e.g., Количество, Сумма), and optional attributes (Реквизиты). Records have a direction (Приход/Расход). Query via `.Остатки`, `.Обороты`, `.ОстаткиИОбороты`. Use for anything you must answer "how much is left" about.
+**Accumulation register, balance kind (остатки):** has dimensions (Измерения — e.g., Склад, Номенклатура), resources (Ресурсы — e.g., Количество, Сумма), and optional attributes (Реквизиты). Records have a direction (Приход/Расход). Query via `.Остатки`, `.Обороты`, `.ОстаткиИОбороты`. Use for anything you must answer "how much is left" about. For registers touched by concurrent postings, enable **Режим разделения итогов** (totals splitting) so parallel writes don't serialize on the totals table and `БлокироватьДляИзменения` can work (see `locking-transactions-posting.md`).
 
 **Accumulation register, turnover kind (обороты):** only sums flows; no balance is maintained, so it is cheaper when you never need a running total. Query via `.Обороты`.
 
@@ -68,7 +68,7 @@ Mapping:
 - **Справочник "Номенклатура", "Склады", "Контрагенты"** — master data.
 - **Регистр накопления "ТоварыНаСкладах"** (balance) — physical stock.
 - **Регистр накопления "ТоварыКОтгрузке" / резерв** (balance) — reserved quantity, posted by the order when status = Подтверждён.
-- Available-to-promise = `ТоварыНаСкладах.Остатки` − `Резерв.Остатки`, computed in one query joining both virtual tables.
+- Available-to-promise = `ТоварыНаСкладах.Остатки` − `Резерв.Остатки`, computed in one batch query without joining virtual tables directly: either combine both virtual tables with `ОБЪЕДИНИТЬ ВСЕ` (`+КоличествоОстаток` from stock, `-КоличествоОстаток` from reserves) into a temp table and `СГРУППИРОВАТЬ ПО`, or materialize each virtual table into its own indexed temp table (`ПОМЕСТИТЬ`) before joining (see `query-language-and-optimization.md`).
 - Concurrency: lock the reserve register dimensions during confirmation posting to prevent two orders over-reserving the same stock.
 
 Presenting this design in Georgian, with the justification for each object, is exactly the output of analysis step 1.

@@ -127,7 +127,7 @@ The two callers ask different questions, so there are two functions:
 #КонецОбласти
 ```
 
-Notes: one query batch per question (no query in a loop); lines of the same item are summed first (`Свернуть`), so 3 + 3 against a balance of 5 is a shortage; the filters sit **inside** the virtual-table parameters; the virtual table goes into its own temp table before the join, because the 1C standards advise against joining a virtual table directly; both temp tables are indexed on the join field; only the needed columns are selected, each with an alias. `ТаблицаЗначений` goes back only to server code.
+Notes: one query batch per question (no query in a loop); lines of the same item are summed first (`Свернуть`), so 3 + 3 against a balance of 5 is a shortage; the filters sit **inside** the virtual-table parameters; the virtual table goes into its own temp table before the join, because the 1C standards advise against joining a virtual table directly; both temp tables are indexed on the join field; only the needed columns are selected, each with an alias. `ТаблицаЗначений` goes back only to server code. Note that `Объект.Товары.Выгрузить()` preserves column types (`ОписаниеТипов`) from metadata — if another server caller constructs `Товары` manually via `Новый ТаблицаЗначений`, it must type the `Номенклатура` and `Количество` columns explicitly before passing them into `ИЗ &Требуется`.
 
 ## 2. Object module of «РеализацияТоваров» — posting with lock + balance control
 

@@ -32,6 +32,7 @@ set "SRCFILE=%~1"
 set "OUTDIR=%~2"
 if "%SRCFILE%"=="" goto usage
 if "%OUTDIR%"=="" goto usage
+if "%OUTDIR:~-1%"=="\" set "OUTDIR=%OUTDIR:~0,-1%"
 
 if not exist "%OUTDIR%" mkdir "%OUTDIR%"
 rem ლოგი გამოტანის კატალოგის გვერდით, რომ Git-ში არ მოხვდეს
@@ -57,8 +58,11 @@ echo Usage: dump-erf.bat ^<file.erf^|file.epf^> ^<output-xml-dir^>
 exit /b 2
 
 :find_v8
-rem 8.3.??.* — ორნიშნა ქვევერსიები; სახელით დალაგებისას ბოლო ყველაზე ახალია
+rem 8.3.??.* და 8.5.* — სახელით დალაგებისას ბოლო ყველაზე ახალია
 for /f "delims=" %%v in ('dir /b /ad /on "%ProgramFiles%\1cv8\8.3.??.*" 2^>nul') do (
+  if exist "%ProgramFiles%\1cv8\%%v\bin\1cv8.exe" set "V8=%ProgramFiles%\1cv8\%%v\bin\1cv8.exe"
+)
+for /f "delims=" %%v in ('dir /b /ad /on "%ProgramFiles%\1cv8\8.5.*" 2^>nul') do (
   if exist "%ProgramFiles%\1cv8\%%v\bin\1cv8.exe" set "V8=%ProgramFiles%\1cv8\%%v\bin\1cv8.exe"
 )
 exit /b 0

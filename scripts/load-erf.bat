@@ -79,8 +79,11 @@ if not "%XMLCOUNT%"=="1" (
 exit /b 0
 
 :find_v8
-rem 8.3.??.* — ორნიშნა ქვევერსიები; სახელით დალაგებისას ბოლო ყველაზე ახალია
+rem 8.3.??.* და 8.5.* — სახელით დალაგებისას ბოლო ყველაზე ახალია
 for /f "delims=" %%v in ('dir /b /ad /on "%ProgramFiles%\1cv8\8.3.??.*" 2^>nul') do (
+  if exist "%ProgramFiles%\1cv8\%%v\bin\1cv8.exe" set "V8=%ProgramFiles%\1cv8\%%v\bin\1cv8.exe"
+)
+for /f "delims=" %%v in ('dir /b /ad /on "%ProgramFiles%\1cv8\8.5.*" 2^>nul') do (
   if exist "%ProgramFiles%\1cv8\%%v\bin\1cv8.exe" set "V8=%ProgramFiles%\1cv8\%%v\bin\1cv8.exe"
 )
 exit /b 0

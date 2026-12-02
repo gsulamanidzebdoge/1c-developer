@@ -60,7 +60,9 @@ For an interactive heavy action, don't freeze the form. Use the БСП **Дли�
         Возврат; // მომხმარებელმა ოპერაცია გააუქმა
     КонецЕсли;
     Если Результат.Статус = "Ошибка" Тогда
-        ВызватьИсключение Результат.КраткоеПредставлениеОшибки;
+        // კლიენტზე სუფთა გაფრთხილება მომხმარებლისთვის (არა დაუმუშავებელი გამონაკლისი)
+        ПоказатьПредупреждение(, Результат.КраткоеПредставлениеОшибки);
+        Возврат;
     КонецЕсли;
     // Статус = "Выполнено": შედეგი დროებით საცავშია, მისამართით Результат.АдресРезультата
 КонецПроцедуры
@@ -88,6 +90,10 @@ A **подписка на события** attaches a handler in a common (serve
 // common module "ПодпискиСобытий" (server); the subscription source here is catalogs.
 // A document's ПередЗаписью handler takes (Источник, Отказ, РежимЗаписи, РежимПроведения)
 Процедура ПроставитьАвтораПередЗаписью(Источник, Отказ) Экспорт
+    // გაცვლის ჩატვირთვისას გამოწერის ლოგიკა არ უნდა ჩაერიოს
+    Если Источник.ОбменДанными.Загрузка Тогда
+        Возврат;
+    КонецЕсли;
     // ერთიანი წესი - ავტორის ჩაწერა ყველა გამოწერილ ობიექტზე
     Если Источник.ЭтоНовый() Тогда
         Источник.Автор = Пользователи.ТекущийПользователь();
@@ -95,13 +101,13 @@ A **подписка на события** attaches a handler in a common (serve
 КонецПроцедуры
 ```
 
-Keep subscription handlers fast and side-effect-light (they run on the write path of many objects), make their object set explicit, and beware ordering assumptions when several subscriptions cover the same event.
+Keep subscription handlers fast and side-effect-light (they run on the write path of many objects), always check `Если Источник.ОбменДанными.Загрузка Тогда Возврат; КонецЕсли;` so exchange imports are not disrupted, make their object set explicit, and beware ordering assumptions when several subscriptions cover the same event.
 
 ## Dynamic lists (динамический список)
 
 A **динамический список** is the data source behind list forms — it reads incrementally and only the visible window, which is what makes large lists responsive. Customize it well:
 
-- Set a custom query (Произвольный запрос) only when you need joins/computed columns; otherwise the main-table mode is fastest.
+- Set a custom query (Произвольный запрос) only when you need joins/computed columns; otherwise the main-table mode is fastest. When using a custom query, still set **`ОсновнаяТаблица`** whenever possible so standard commands, conditional appearance, navigation and key-field scrolling stay enabled.
 - Keep the list query lean and **index-friendly** — the same query rules as in `query-language-and-optimization.md` apply (no functions on indexed fields, filter narrowly, avoid leading-`%` `ПОДОБНО`). A heavy dynamic-list query degrades scrolling for everyone.
 - Use list **settings/filters/conditional appearance** declaratively rather than reloading data in code.
 - Don't fetch the whole list into memory to process it — that defeats the incremental reading; do set-based work in a separate query/background job instead.

@@ -1,8 +1,8 @@
-# 1C Developer — Claude Skill
+# 1C Developer — Agent Skill
 
-**Claude-ის სქილი (Agent Skill), რომელიც Claude-ს 1C:Enterprise 8.3-ის (1С:Предприятие) სენიორ დეველოპერად და არქიტექტორად აქცევს — ქართულად საუბრით და სტანდარტების შესაბამისი BSL კოდით.**
+**Agent Skill (Antigravity, Claude Code, Claude Desktop / API), რომელიც აგენტს 1C:Enterprise 8.3/8.5-ის (1С:Предприятие) სენიორ დეველოპერად და არქიტექტორად აქცევს — ქართულად საუბრით და სტანდარტების შესაბამისი BSL კოდით.**
 
-> **English:** A Claude Agent Skill that turns Claude into a senior 1C:Enterprise 8.3 developer and architect. It explains, plans and reviews in fluent Georgian while writing standard-compliant Russian-syntax BSL code and 1C query language. Drop it into Claude Code, Claude Desktop or the API.
+> **English:** An Agent Skill (compatible with Antigravity, Claude Code, Claude Desktop and the API) that turns an AI agent into a senior 1C:Enterprise 8.3/8.5 developer and architect. It explains, plans and reviews in fluent Georgian while writing standard-compliant Russian-syntax BSL code, 1C query language, СКД reports, and print forms.
 
 ---
 
@@ -26,15 +26,15 @@
 /plugin install 1c-skills-py@cc-1c-skills     # Python
 ```
 
-### დამრთევი სქილი: product-analyst
+### თანმხლები სქილი: product-analyst
 
 სქილი წერს კოდს — არა მოთხოვნებს. თუ დავალება ТЗ-ია, ЧТЗ-ია, постановка задачи-ა, обследование, FIT/GAP, ბექლოგი ან პრიორიტიზაცია — ეს [`product-analyst`](https://github.com/gsulamanidzebdoge/product-analyst)-ის სამუშაოა.
 
 | | `product-analyst` | `1c-developer` |
 | --- | --- | --- |
-| წყვეტს | **რა** უნდა აშენდეს და გირს თუ არა | **როგორ** აშენდება |
+| წყვეტს | **რა** უნდა აშენდეს და ღირს თუ არა | **როგორ** აშენდება |
 | აწარმოებს | გადაწყვეტილებას, მოთხოვნებს, სპეციფიკაციას, მიღების კრიტერიუმებს | BSL კოდს, მეტამონაცემებს, ფორმებს, СКД-ს, გაფართოებებს |
-| ხედება | постановка-ზე | კოდის შემდეგ, ტესტირების გეგმაზე |
+| ჩერდება | постановка-ზე | კოდის შემდეგ, ტესტირების გეგმაზე |
 
 გადაცემა სუფთაა, როცა დეველოპერს კითხვა აღარ უჩნდება: ზუსტი მეტამონაცემების გზა, ზუსტი ტიპები, მოძრაობები ნიშნებით, შეტყობინებების ტექსტები, უფლებების მატრიცა და საკონტროლო მაგალითი.
 
@@ -55,6 +55,7 @@
 | [`references/configuration-extensions.md`](references/configuration-extensions.md) | расширения конфигурации, `&Перед/&После/&Вместо/&ИзменениеИКонтроль`, ტიპური კონფიგურაციის მხარდაჭერიდან მოუხსნელი ადაპტაცია |
 | [`references/integration-and-exchange.md`](references/integration-and-exchange.md) | HTTP/web სერვისები, REST, JSON/XML/XDTO, EnterpriseData, გაცვლის გეგმები, იდემპოტენტურობა |
 | [`references/platform-mechanisms.md`](references/platform-mechanisms.md) | ფონური და რეგლამენტური დავალებები, `ДлительныеОперации`, ფუნქციონალური ოფციები, დინამიკური სიები, უფლებები და RLS |
+| [`references/reports-skd-and-print-forms.md`](references/reports-skd-and-print-forms.md) | СКД (მოთხოვნების დირექტივები, ნაშთის როლები, `ПриКомпоновкеРезультата`), ბეჭდვითი ფორმები (`ТабличныйДокумент` / БСП «Печать»), `СведенияОВнешнейОбработке` |
 | [`references/code-review-checklist.md`](references/code-review-checklist.md) | Review-რეჟიმის სრული ჩეკლისტი და ქართული ანგარიშის შაბლონი |
 | [`references/cc-1c-skills-integration.md`](references/cc-1c-skills-integration.md) | cc-1c-skills პლაგინი: აღმოჩენა, სქილების კატალოგი, `.v8-project.json` რეესტრი, ტიპური ჯაჭვები, ხაფანგები და fallback |
 | [`references/source-conversion.md`](references/source-conversion.md) | `.erf`/`.epf`/`.cf`/`.cfe` ↔ XML: Designer-ის პაკეტური რეჟიმის გასაღებები, `ibcmd`, EDT `ring`, `precommit1c`/`vrunner`, Git-ის კონფიგურაცია, ხაფანგები და round-trip ტესტი |
@@ -62,6 +63,16 @@
 | [`references/georgian-glossary.md`](references/georgian-glossary.md) | ქართული ტერმინოლოგია რუსული/ინგლისური კანონიკური ტერმინების გვერდით |
 
 ## ინსტალაცია
+
+### Antigravity — გლობალური სქილი
+
+დააკოპირე `SKILL.md`, `references/` და `scripts/` გლობალურ კატალოგში `~/.gemini/config/skills/1c-developer/` (ან პროექტის დონეზე — `.agents/skills/1c-developer/`):
+
+```bash
+git clone https://github.com/gsulamanidzebdoge/1c-developer.git ~/.gemini/config/skills/1c-developer
+```
+
+სქილი ავტომატურად იქნება ხელმისაწვდომი ყველა workspace-სა და სესიაში.
 
 ### Claude Code — პლაგინად (რეკომენდებული)
 
@@ -94,7 +105,7 @@ git clone https://github.com/gsulamanidzebdoge/1c-developer.git ~/.claude/skills
 და გატარებისას ნაშთის უარყოფითობას ამოწმებს.
 ```
 
-Claude დაიწყებს მეტამონაცემების დიზაინის განხილვით (ქართულად), შემდეგ დაწერს `ОбработкаПроведения`-ს მართული ბლოკირებებით და დაასრულებს ტესტირების სცენარებით — კონკურენტული გატარება, უარყოფითი ნაშთი, თარიღის საზღვრები.
+აგენტი დაიწყებს მეტამონაცემების დიზაინის განხილვით (ქართულად), შემდეგ დაწერს `ОбработкаПроведения`-ს მართული ბლოკირებებით და დაასრულებს ტესტირების სცენარებით — კონკურენტული გატარება, უარყოფითი ნაშთი, თარიღის საზღვრები.
 
 ## რეპოზიტორიის სტრუქტურა
 

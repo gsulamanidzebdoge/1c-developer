@@ -86,7 +86,18 @@ Posting runs in the object module and writes register movements. The platform al
 КонецПроцедуры
 ```
 
-Guidance: choose **proactive** (control on posting) vs **retrospective** (allow then report) balance control consciously — proactive control needs locking to be correct under concurrency. Form movements set-based, not row-by-row with per-row queries. Clear/rewrite movements idempotently so re-posting is safe. Respect `РежимПроведения` (Оперативный/Неоперативный) — real-time posting checks current balances; non-real-time (e.g., back-dated) typically does not.
+Key posting rules & traps:
+- **`БлокироватьДляИзменения = Истина` vs manual `БлокировкаДанных`:**
+  - `БлокироватьДляИзменения = Истина` + `Движения.Записать()` (the **new posting methodology**) works in managed lock mode (raises an error in pure automatic mode) and automatically locks the written dimension combinations when the register has totals splitting enabled. Ideal when movements are known up front and you only verify `< 0` afterward.
+  - Manual `БлокировкаДанных` is required when you must lock **before** computing movements (e.g., FIFO/LIFO batch allocation where balances are read first to pick batches, or locking multiple registers in a fixed global order).
+- **Only call `.Записать()` explicitly when you must read back the register during the same posting.** If no balance check follows, just set `Движения.<Имя>.Записывать = Истина` and let the platform write once at the end of `ОбработкаПроведения`.
+- **Period argument in `.Остатки(Период, ...)`:**
+  - Empty (`,`) = **current totals** — use for **real-time (`Оперативный`)** posting so later documents' consumption is accounted for.
+  - `МоментВремени()` = balance strictly *before* this document's own movements (`ВидГраницы.Исключая`).
+  - `Новый Граница(МоментВремени(), ВидГраницы.Включая)` = balance *including* this document's own movements (required when checking balances at document time *after* `Движения.Записать()`).
+  - Never pass raw `&Дата` — it excludes same-second documents and this document's own movements.
+- **Unposting & shrinking receipts (`Приход`):** re-posting a receipt with a smaller quantity — or unposting it in `ОбработкаУдаленияПроведения` — can drive stock negative if subsequent issues already spent those units. Where strict non-negative stock is required, lock and verify balances on the removed inflow dimensions too.
+- **Proactive vs retrospective control:** choose consciously — proactive control needs locking to be correct under concurrency. Form movements set-based, not row-by-row with per-row queries. Clear/rewrite movements idempotently so re-posting is safe. Respect `РежимПроведения` (Оперативный/Неоперативный).
 
 ## Object (form) locking: optimistic vs pessimistic
 
