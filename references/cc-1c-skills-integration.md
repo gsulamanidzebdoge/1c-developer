@@ -17,19 +17,22 @@ Nikolay Shirokov-ის ღია (MIT) სქილების ნაკრე
 
 დამატებით: **1C:Enterprise 8.3** — აწყობა/დაშლისა და ბაზებთან მუშაობისთვის; **Node.js 18+** — `web-test`-ისთვის.
 
-ინსტალაცია (თუ მომხმარებელს ჯერ არ აქვს):
+ინსტალაცია (თუ მომხმარებელს ჯერ არ აქვს — რეპოზიტორია `https://github.com/Nikolay-Shirokov/cc-1c-skills`):
 
 ```
+# Claude Code:
 /plugin marketplace add https://github.com/Nikolay-Shirokov/cc-1c-skills
 /plugin install 1c-skills@cc-1c-skills        # PowerShell
 /plugin install 1c-skills-py@cc-1c-skills     # Python
 ```
 
+სხვა აგენტურ გარემოში (მაგ. Antigravity) დააყენე იგივე რეპოზიტორიიდან გარემოს პლაგინ-მენეჯერით ან CLI-ით.
+
 ## 2. როგორ გაიგებ, ხელმისაწვდომია თუ არა
 
 1. **შენს ხელმისაწვდომ სქილთა სიაში** მოძებნე `epf-init`, `meta-compile`, `db-load-xml` და მსგავსები. სახელი შეიძლება იყოს პრეფიქსიანი (`1c-skills:meta-compile`, `1c-skills-py:meta-compile`) ან სლეშ-ბრძანება (`/meta-compile`).
 2. თუ ვერ ნახე — პლაგინი არ არის. გადადი **§10 fallback**-ზე და მომხმარებელს ერთი წინადადებით შესთავაზე დაყენება.
-3. ზოგი სქილი მხოლოდ მომხმარებლის გამოსაძახებელია (`disable-model-invocation: true`) და შენს სიაში არ ჩანს, თუმცა პლაგინი დაყენებულია: `meta-decompile`, `form-decompile`, `skd-decompile`, `form-remove`, `template-remove`, `db-load-dt`. ასეთი ოპერაცია თვითონ ვერ გაუშვი — მომხმარებელს ზუსტი სლეშ-ბრძანება მიეცი (მაგ. `/form-remove <ობიექტი> <ფორმა>`).
+3. ზოგი სქილი მხოლოდ მომხმარებლის გამოსაძახებელია (`disable-model-invocation: true`) და შენს სიაში არ ჩანს, თუმცა პლაგინი დაყენებულია: `meta-decompile`, `form-decompile`, `skd-decompile`, `form-remove`, `template-remove`, `db-load-dt`. ასეთ ოპერაციას თვითონ ვერ გაუშვებ — მომხმარებელს ზუსტი სლეშ-ბრძანება მიეცი (მაგ. `/form-remove <ობიექტი> <ფორმა>`).
 
 არასოდეს თქვა „დაინსტალირებულია", სანამ სიაში არ დაინახავ.
 
@@ -56,8 +59,8 @@ Nikolay Shirokov-ის ღია (MIT) სქილების ნაკრე
 2. **ყოველი `*-compile` / `*-edit` / `*-borrow`-ის შემდეგ გაუშვი შესაბამისი `*-validate`.** ეს არის შენი „კომპილაცია"; მის გარეშე შეცდომა მხოლოდ ბაზაში ჩატვირთვისას გამოჩნდება.
 3. **`*-info` კითხვისთვის, არა `Read` XML-ზე.** `meta-info`, `form-info`, `skd-info`, `role-info`, `mxl-info`, `cf-info`, `subsystem-info`, `xdto-info` კომპაქტურ ამონაწერს გვაძლევს — XML-ის პირდაპირ კითხვა კონტექსტს ფუჭად ხარჯავს.
 4. **წაშლა მხოლოდ მომხმარებლის ცალსახა დავალებით.** `meta-remove`-ს შენ უშვებ, როცა მომხმარებელი ამას პირდაპირ ითხოვს; `form-remove` და `template-remove` მხოლოდ მომხმარებელს შეუძლია გაუშვას — მიეცი სლეშ-ბრძანება. არასდროს ავტომატურად.
-5. **პარამეტრები ორივე რანტაიმში იდენტურია** — იცვლება მხოლოდ ინტერპრეტატორი:
-   `powershell.exe -NoProfile -File "${CLAUDE_SKILL_DIR}/scripts/<name>.ps1" …` ↔ `python "${CLAUDE_SKILL_DIR}/scripts/<name>.py" …`
+5. **პარამეტრები ორივე რანტაიმში იდენტურია** — იცვლება მხოლოდ ინტერპრეტატორი (სქილის კატალოგი `<skill_dir>` Claude Code-ში არის `${CLAUDE_SKILL_DIR}`, ხოლო Antigravity-სა და სხვა გარემოებში — სქილის დაყენების კატალოგი):
+   `powershell.exe -NoProfile -File "<skill_dir>/scripts/<name>.ps1" …` ↔ `python "<skill_dir>/scripts/<name>.py" …`
 6. **პროზა მაინც ქართულად.** cc-1c-skills რუსულადაა დოკუმენტირებული — ეს არ ცვლის ამ სქილის ენობრივ წესს: გეგმა, ახსნა და ტესტირება მომხმარებელს ქართულად მიდის.
 
 ## 5. `.v8-project.json` — პროექტის რეესტრი

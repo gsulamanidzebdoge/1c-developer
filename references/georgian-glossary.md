@@ -91,6 +91,15 @@ Use these headings to structure your three-step output:
 | Configurator (Designer) | კონფიგურატორი | Конфигуратор | Designer |
 | 1C:EDT | 1C:EDT (Eclipse-ის გარემო) | 1С:EDT | 1C:EDT |
 | Code review | კოდის რევიუ | Ревью кода | Code review |
+| Data Composition System (DCS) | მონაცემთა კომპოზიციის სისტემა (СКД) | Система компоновки данных (СКД) | Data Composition System (DCS) |
+| Print form | ბეჭდვითი ფორმა | Печатная форма | Print form |
+| Template (MXL) | მაკეტი | Макет | Template |
+| Spreadsheet document | ტაბულური დოკუმენტი | Табличный документ | Spreadsheet document |
+| External data processor | გარე დამუშავება (.epf) | Внешняя обработка | External data processor |
+| External report | გარე ანგარიში (.erf) | Внешний отчёт | External report |
+| Configuration repository | კონფიგურაციის საცავი (ხრანილიშე) | Хранилище конфигурации | Configuration repository |
+| Point in time / Boundary | დროის მომენტი / საზღვარი | МоментВремени / Граница | Point in time / Boundary |
+| Fill check | შევსების შემოწმება | ОбработкаПроверкиЗаполнения | Fill check |
 
 ## Style reminders
 

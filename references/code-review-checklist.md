@@ -22,7 +22,8 @@ Use this when the user asks you to **review, audit, or critique existing 1C code
 - Does the code actually implement the stated rule? Off-by-one, wrong sign on register movements (Приход/Расход), wrong comparison operator?
 - Are empty/`NULL`/`Неопределено` results handled? Is `ЗначениеЗаполнено` checked before use?
 - Marked-for-deletion or non-posted references treated correctly?
-- Date boundaries (begin/end of period, `КонецДня`) correct?
+- Date boundaries (begin/end of period, `КонецДня`, exclusive `.Остатки(&Дата)` vs `Граница(..., ВидГраницы.Включая)`) correct?
+- Write/delete handlers (`ПередЗаписью`, `ПриЗаписи`, event subscriptions) check `ОбменДанными.Загрузка` so data-exchange imports aren't disrupted?
 
 ### 2. Client/server architecture
 - Is there **any database access on the client** (`&НаКлиенте`)? That is always wrong — flag it.
@@ -46,8 +47,10 @@ Use this when the user asks you to **review, audit, or critique existing 1C code
 - **Query inside a loop** (запрос в цикле) → the number-one issue (🔴/🟠). Rewrite set-based. See `query-language-and-optimization.md`.
 - Balances/turnovers recomputed from documents instead of virtual tables?
 - Filters in the outer `ГДЕ` that belong in virtual-table parameters?
-- `ПОДОБНО '%...'` with a leading wildcard; functions wrapped around indexed fields; `ОБЪЕДИНИТЬ` where `ОБЪЕДИНИТЬ ВСЕ` suffices; selecting unneeded columns?
-- Heavy dynamic-list queries degrading list forms?
+- Direct join with a virtual table (`JoinWithVirtualTable`) or subquery inside `СОЕДИНЕНИЕ`, instead of staging in an indexed temp table?
+- Right-table filter in `ГДЕ` silently turning a `ЛЕВОЕ СОЕДИНЕНИЕ` into an inner join?
+- `ПОДОБНО '%...'` with a leading wildcard; functions or `ИЛИ` across indexed fields in `ГДЕ`/`ПО`; `ОБЪЕДИНИТЬ` where `ОБЪЕДИНИТЬ ВСЕ` suffices; selecting unneeded columns?
+- Heavy dynamic-list queries degrading list forms, or custom dynamic-list query missing `ОсновнаяТаблица`?
 
 ### 5. Standards & maintainability
 - Module organized with `#Область` regions in standard order?
@@ -66,6 +69,7 @@ Use this when the user asks you to **review, audit, or critique existing 1C code
 - `РАЗРЕШЕННЫЕ` used appropriately when RLS is in play?
 - Secrets/tokens hardcoded instead of the БСП safe storage (`ОбщегоНазначения.ЗаписатьДанныеВБезопасноеХранилище`)?
 - External JSON read with `ПрочитатьJSON(Чтение)` into `Структура`, so a key like `order-id` crashes the import? Pass `Истина` for `Соответствие`.
+- Outbound/inbound JSON written with `УстановитьТелоИзСтроки(Строка)` without `КодировкаТекста.UTF8, ИспользованиеByteOrderMark.НеИспользовать` (UTF-8 BOM breaking strict external REST parsers)?
 
 ### 8. Localization & UX
 - User-facing strings hardcoded instead of `НСтр(...)` with a `ka` variant? A string without a `ka` variant is shown to a Georgian-language user as an empty string.
@@ -76,6 +80,13 @@ Use this when the user asks you to **review, audit, or critique existing 1C code
 - `&Вместо` used where `&После`/`&Перед`/`&ИзменениеИКонтроль` would be safer?
 - Business logic stuffed into a borrowed module instead of the extension's own module?
 - See `configuration-extensions.md`.
+
+### 10. СКД & print forms (if reviewing a report or print form)
+- Missing balance roles (`НачальныйОстаток` / `КонечныйОстаток` + `Период`) on `ОстаткиИОбороты` in СКД → balances silently double-sum across periods (🔴)?
+- Hard-coded `ГДЕ` instead of `{ГДЕ ...}`, or `&КонецПериода` truncated at `00:00:00`?
+- Querying per document inside a `Печать()` loop over `МассивОбъектов`, or missing `УправлениеПечатью.ЗадатьОбластьПечатиДокумента`?
+- External processor/report setting `БезопасныйРежим = Ложь` without a genuine external-resource requirement?
+- See `reports-skd-and-print-forms.md`.
 
 ## Reporting format
 

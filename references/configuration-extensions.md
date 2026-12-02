@@ -46,7 +46,11 @@ To hook a procedure/function of a borrowed module, declare a method in the exten
 КонецПроцедуры
 ```
 
-**Execution order** when several extensions hook the same method: `&Перед` handlers run first (in reverse order of the extension list), then the base method (or the `&Вместо` replacement), then `&После` handlers (also in reverse order). Do **not** design logic that depends on the relative order of two different extensions — it is fragile. Keep each hook independent and commutative where possible.
+**Execution order** when several extensions hook the same method follows two rules:
+1. Extensions are ordered first by **Purpose (Назначение)**: `Исправление` (Patch) → `Адаптация` (Customization) → `Дополнение` (Add-on), and within the same purpose by attachment order (`Ext1` applied before `Ext2`, so `Ext2` sits as the outer layer).
+2. Execution wraps like concentric layers (a matryoshka): `Ext2.&Перед` → `Ext1.&Перед` → base method (or `&Вместо`) → `Ext1.&После` → `Ext2.&После`. In other words, `&Перед` handlers run outer-to-inner (reverse order), while `&После` handlers run inner-to-outer (**forward** order).
+
+Do **not** design logic that depends on the relative order of two different extensions — it is fragile. Keep each hook independent and commutative where possible.
 
 ## Choosing the right annotation (the decision that matters most)
 

@@ -14,7 +14,7 @@ Reference for connecting 1C to the outside world and to other 1C bases: HTTP ser
 
 ## Choosing an integration mechanism
 
-- **Another system calls 1C (1C is the server)** → publish an **HTTP service** (REST-style, recommended for new integrations — lightweight, cross-platform, JSON-friendly) or a **web service (SOAP/WS)** when the counterparty needs a WSDL contract. Both require a published web server (Apache/IIS) or the built-in mechanism.
+- **Another system calls 1C (1C is the server)** → publish an **HTTP service** (REST-style, recommended for new integrations — lightweight, cross-platform, JSON-friendly) or a **web service (SOAP/WS)** when the counterparty needs a WSDL contract. Both require a published web server (Apache/IIS) or the built-in mechanism. Standard **OData** (`Стандартный интерфейс OData`) is useful for quick read-only/BI prototyping, but **prefer a custom HTTP service for production writes** — OData exposes raw metadata and bypasses form/business validation layers.
 - **1C calls another system (1C is the client)** → outbound `HTTPСоединение`/`HTTPЗапрос` (REST/JSON or any HTTP API), or a `WSСсылка`/`WSПрокси` proxy for a remote SOAP service.
 - **1C ↔ 1C** → an **exchange plan (план обмена)** with the **EnterpriseData** universal format and **Конвертация данных 3** rules. Don't hand-roll XML between two 1C bases when the universal format already models the entities.
 - **Bulk/offline file drop** → generate/parse a file (JSON/XML/CSV) on a schedule via a background job.
@@ -29,12 +29,16 @@ An **HTTP service** maps URL templates + methods (GET/POST/...) to handler funct
 // HTTP service "ОбменЗаказами", URL template "/orders", method POST
 Функция СоздатьЗаказПриPOST(Запрос)
     // სხეულის წაკითხვა და დელეგირება - ლოგიკა საერთო მოდულშია
-    ТелоПотока = Запрос.ПолучитьТелоКакСтроку();
-    Результат = ИнтеграцияЗаказов.СоздатьЗаказИзJSON(ТелоПотока); // returns structure
+    ТелоЗапроса = Запрос.ПолучитьТелоКакСтроку(КодировкаТекста.UTF8);
+    Результат = ИнтеграцияЗаказов.СоздатьЗаказИзJSON(ТелоЗапроса); // returns structure
 
     Ответ = Новый HTTPСервисОтвет(?(Результат.Успех, 201, 400));
-    Ответ.Заголовки["Content-Type"] = "application/json; charset=utf-8";
-    Ответ.УстановитьТелоИзСтроки(ИнтеграцияЗаказов.ОтветВJSON(Результат));
+    Ответ.Заголовки.Вставить("Content-Type", "application/json; charset=utf-8");
+    // ИспользованиеByteOrderMark.НеИспользовать აუცილებელია — BOM-იანი JSON ბევრ გარე კლიენტს აფუჭებს
+    Ответ.УстановитьТелоИзСтроки(
+        ИнтеграцияЗаказов.ОтветВJSON(Результат),
+        КодировкаТекста.UTF8,
+        ИспользованиеByteOrderMark.НеИспользовать);
     Возврат Ответ;
 КонецФункции
 ```
@@ -49,8 +53,9 @@ A **web service (SOAP)** is similar but contract-first (WSDL, XDTO types). Use i
 Соединение = Новый HTTPСоединение("api.partner.com", 443, , , , 30, Новый ЗащищенноеСоединениеOpenSSL);
 Запрос = Новый HTTPЗапрос("/v1/orders");
 Запрос.Заголовки.Вставить("Authorization", "Bearer " + Токен);
-Запрос.Заголовки.Вставить("Content-Type", "application/json");
-Запрос.УстановитьТелоИзСтроки(ТелоJSON);
+Запрос.Заголовки.Вставить("Content-Type", "application/json; charset=utf-8");
+// ყოველთვის გამორთე BOM, თორემ მკაცრი REST API-ები (Go/Python/Node/ბანკები) JSON-ს 400-ით უარყოფენ
+Запрос.УстановитьТелоИзСтроки(ТелоJSON, КодировкаТекста.UTF8, ИспользованиеByteOrderMark.НеИспользовать);
 
 Попытка
     Ответ = Соединение.ОтправитьДляОбработки(Запрос); // POST
@@ -68,7 +73,7 @@ A **web service (SOAP)** is similar but contract-first (WSDL, XDTO types). Use i
 КонецЕсли;
 ```
 
-Always set a timeout, use TLS (`ЗащищенноеСоединениеOpenSSL`) for https, check `КодСостояния` (a non-exception 4xx/5xx is still a failure), and run outbound calls **off the interactive path** (background job) when they can be slow — never inside a transaction.
+Always set a timeout, use TLS (`ЗащищенноеСоединениеOpenSSL`) for https, **disable UTF-8 BOM** (`КодировкаТекста.UTF8, ИспользованиеByteOrderMark.НеИспользовать`) in `УстановитьТелоИзСтроки` (otherwise 1C may prepend `EF BB BF`, breaking strict JSON parsers), check `КодСостояния` (a non-exception 4xx/5xx is still a failure), and run outbound calls **off the interactive path** (background job) when they can be slow — never inside a transaction.
 
 ## JSON: reading, writing, and object serialization
 
@@ -88,7 +93,7 @@ Always set a timeout, use TLS (`ЗащищенноеСоединениеOpenSSL`
 Строка = Запись.Закрыть();
 ```
 
-`ПрочитатьJSON(Чтение)` without the second argument reads objects into `Структура`, and any key that is not a valid 1C identifier (`order-id`, `2fa`, a key with a space) raises an error — so for JSON from outside always pass `Истина` and get `Соответствие`. Keep `Структура` for JSON you produce yourself.
+`ПрочитатьJSON(Чтение)` without the second argument reads objects into `Структура`, and any key that is not a valid 1C identifier (`order-id`, `2fa`, a key with a space) raises an error — so for JSON from outside always pass `Истина` and get `Соответствие`. Keep `Структура` for JSON you produce yourself. Also note that JSON has no native date type: `ПрочитатьJSON` returns ISO date strings as `Строка` unless you pass `ИменаСвойствСДатами` or convert explicitly via `XMLЗначение(Тип("Дата"), СтрокаДаты)` (wrapping untrusted strings in `Попытка ... Исключение`).
 
 For 1C objects, `СериализаторXDTO` converts a value (structure, value table, even some platform objects) to/from JSON/XML in one step. Map external JSON to your own structures explicitly rather than assuming field names — external contracts change. Convert string keys to typed values (dates, numbers, references) defensively, with try/except around parsing of untrusted input.
 

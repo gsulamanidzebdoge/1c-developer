@@ -29,6 +29,14 @@ Reference for writing module code that conforms to the official 1C standards and
 
 Put business logic in object/manager/common modules, not in form modules. Form modules should orchestrate UI and delegate real work to the server side. This keeps logic reusable and testable.
 
+**Object write & validation lifecycle:**
+- Validate required fields and line integrity in `ОбработкаПроверкиЗаполнения(Отказ, ПроверяемыеРеквизиты)` (not ad-hoc inside form buttons), attaching field-bound messages with `Сообщение = Новый СообщениеПользователю; Сообщение.Поле = "Объект.Склад";` (or БСП `ОбщегоНазначенияКлиентСервер.СообщитьПользователю`) so 1C highlights the exact UI control.
+- Always guard `ПередЗаписью`, `ПриЗаписи`, `ПередУдалением` (and event subscriptions) with `Если ОбменДанными.Загрузка Тогда Возврат; КонецЕсли;` at the top so data-exchange imports don't trigger interactive checks or duplicate side effects.
+
+**Managed form lifecycle & object conversion:**
+- Standard order: `ПриСозданииНаСервере` (initial setup, dynamic list filters, conditional appearance) → `ПриОткрытии` (client) → `ПередЗаписью` (client) → `ПередЗаписьюНаСервере` → `ПриЗаписиНаСервере` → `ПослеЗаписиНаСервере` → `ПослеЗаписи` (client).
+- Avoid calling `РеквизитФормыВЗначение("Объект")` / `ЗначениеВРеквизитФормы(...)` casually — it copies the entire object in memory and resets form-side state. Use it only when you genuinely need an object-module method on unsaved form data.
+
 ## Compilation directives (client/server context)
 
 Every procedure/function in a form module must declare its execution context. Choosing the right one is both a correctness and a performance decision.
@@ -151,7 +159,7 @@ Every user-facing literal goes through `НСтр` (NStr) with language codes, so
 
 Use the multi-line `|` continuation for longer strings. This is the mechanism that lets the 1C UI speak Georgian — relying on it is what makes "Georgian UI support" real rather than a one-off hardcode.
 
-A string with no variant for the session's language comes back **empty**: for a user working in Georgian, `НСтр("ru = 'Документ проведён'")` returns `""`, and the user sees a blank message. So the `ka` variant is not a courtesy — leaving it out blanks the text. The same applies when you pass a language code explicitly: `НСтр("ru = '…'", "ka")` is also empty. Check which languages the configuration actually has (`Метаданные.Языки`) and which one is main — in a Georgian 1С:ERP base the main language can itself be `ka`.
+A string with no variant for the session's language comes back **empty**: for a user working in Georgian, `НСтр("ru = 'Документ проведён'")` returns `""`, and the user sees a blank message. So the `ka` variant is not a courtesy — leaving it out blanks the text. The same applies when you pass a language code explicitly: `НСтр("ru = '…'", "ka")` is also empty. Check which languages the configuration actually has (`Метаданные.Языки`) and which one is main — in a Georgian 1С:ERP base the main language can itself be `ka`. Escape double quotes inside `НСтр` by doubling them (`""`) and single quotes inside a variant by doubling them (`''`), or use typographic guillemets (`«...»`).
 
 ## Avoiding hardcoded values
 
@@ -205,6 +213,8 @@ The exact procedure names and module set depend on the deployed БСП (SSL) ver
 | `ДлительныеОперации` / `ДлительныеОперацииКлиент` | Run heavy work in a background job with a progress window (see `platform-mechanisms.md`) |
 | `Пользователи` / `ПользователиКлиент` | Current user, admin checks, rights |
 | `УправлениеДоступом` | Access groups, profiles, RLS value sets — work through this, not ad-hoc role logic |
+| `УправлениеПечатью` | Standard print-form registration, batch printing, customizable templates (see `reports-skd-and-print-forms.md`) |
+| `ДополнительныеОтчетыИОбработки` | Registration contract (`СведенияОВнешнейОбработке`) for external `.epf`/`.erf` without modifying the config |
 | `РаботаСФайлами` | Attached files, temp storage |
 | `РаботаСПочтовымиСообщениями` / `ОтправкаSMS` | Outbound email / SMS |
 | `ОбновлениеИнформационнойБазы` | Data-fill handlers that run on configuration update |
@@ -212,7 +222,8 @@ The exact procedure names and module set depend on the deployed БСП (SSL) ver
 
 When in doubt whether БСП covers something, assume it might and check — re-implementing a subsystem function is a common, avoidable mistake.
 
-## Development environment: Configurator vs 1C:EDT, platform version
+## Development environment: Configurator vs 1C:EDT, platform version & verification
 
 - **IDE.** Two environments produce the *same* BSL: the classic **Конфигуратор (Designer)** and the Eclipse-based **1С:EDT**, which stores the configuration as text (Git-friendly) and adds modern refactoring/validation. Teams increasingly develop in EDT and deploy to the same platform. The choice of IDE never changes the language or the standards — only the tooling. If the user mentions EDT, Git workflows, or a text-format export, you are in an EDT context; otherwise assume Designer.
-- **Platform version.** Target the user's actual platform: don't use a feature newer than they run. Async `Асинх/Ждать` needs **8.3.18+**; current releases as of 2026 are **8.3.26 / 8.3.27**. Assume the **managed application** (управляемое приложение) — ordinary (обычные) forms and the thick-client-only model are legacy; only use them if the user's configuration explicitly does. When a feature you propose has a version floor, say so in Georgian so the user can confirm their platform supports it.
+- **Platform version.** Target the user's actual platform: don't use a feature newer than they run. Async `Асинх/Ждать` needs **8.3.18+**; **8.3.27** adds built-in WebSocket client (`WebSocketКлиентСоединения`), 1B tabular-section row limit, and formatted strings in `ТабличныйДокумент`; **8.5** introduces the new light/dark UI and format version `2.21`. Assume the **managed application** (управляемое приложение) — ordinary (обычные) forms and the thick-client-only model are legacy; only use them if the user's configuration explicitly does. When a feature you propose has a version floor, say so in Georgian so the user can confirm their platform supports it.
+- **Automated verification.** When a shell and tools are available, verify BSL before delivery: platform syntax check (`1cv8.exe DESIGNER ... /CheckModules -ThinClient -Server -WebClient -ExternalConnection /Out check.log`), static analysis via **`bsl-language-server`** (catches `JoinWithVirtualTable`, `QueryInLoop`, missing `Знач`, dead code, etc.), and unit/BDD tests with **`YAxUnit`** or **`Vanessa Automation`** when configured in the repo.
