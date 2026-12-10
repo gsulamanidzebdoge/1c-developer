@@ -57,6 +57,7 @@ Use this when the user asks you to **review, audit, or critique existing 1C code
 - Hardcoded magic values (statuses, codes, GUIDs) instead of Перечисления / предопределённые элементы / Константы?
 - `Выполнить()` / `Вычислить()` on dynamic strings (static-analysis, performance, and injection risk)?
 - Procedures single-purpose and reasonably short? Names meaningful?
+- Exported procedures/functions carry formal Russian documenting comments (`Параметры:`, `Возвращаемое значение:`) with no leftover temporary `// [შენიშვნა]` notes in production code?
 - Platform/БСП method re-implemented by hand instead of reused?
 
 ### 6. Error handling & logging

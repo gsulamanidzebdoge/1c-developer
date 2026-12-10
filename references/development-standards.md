@@ -52,7 +52,6 @@ Pattern: a client command handler does a quick UI check, calls a `&НаСерв�
 &НаКлиенте
 Процедура РассчитатьИтог(Команда)
     Если НЕ ЗначениеЗаполнено(Объект.Контрагент) Тогда
-        // ჯერ უნდა შეივსოს კონტრაგენტი
         ПоказатьПредупреждение(, НСтр("ru = 'Заполните контрагента'; ka = 'შეავსეთ კონტრაგენტი'"));
         Возврат;
     КонецЕсли;
@@ -61,7 +60,7 @@ Pattern: a client command handler does a quick UI check, calls a `&НаСерв�
 
 &НаСервереБезКонтекста
 Функция РассчитатьИтогНаСервере(Знач Контрагент, Знач Дата)
-    // სერვერული გამოთვლა კონტექსტის გადატანის გარეშე - იაფი გამოძახება
+    // [შენიშვნა] სერვერული გამოთვლა კონტექსტის გადატანის გარეშე — იაფი გამოძახება
     Возврат РасчетыСервер.ИтогПоКонтрагенту(Контрагент, Дата);
 КонецФункции
 ```
@@ -106,7 +105,23 @@ Organize modules with `#Область`/`#КонецОбласти` in the stand
 #КонецОбласти
 ```
 
-For object/common modules: public (exported) interface first, then private helpers, each in its region. Exported procedures intended as the module's API carry a documenting comment describing parameters and return value.
+For object/common modules: public (exported) interface first, then private helpers, each in its region.
+
+**Documenting comments (документирующие комментарии) vs developer notes:**
+- Formal doc-comments for exported (and non-trivial internal) procedures/functions are **always written in Russian**, following the standard 1C/БСП template so they remain valid in EDT tooltips and `bsl-language-server` checks:
+  ```bsl
+  // Возвращает итог взаиморасчётов по контрагенту на указанную дату.
+  //
+  // Параметры:
+  //  Контрагент - СправочникСсылка.Контрагенты - контрагент, по которому рассчитывается итог.
+  //  Дата       - Дата - дата, на которую выполняется расчёт.
+  //
+  // Возвращаемое значение:
+  //  Число - сумма задолженности на указанную дату.
+  //
+  Функция ИтогПоКонтрагенту(Контрагент, Дата) Экспорт
+  ```
+- Never mix Georgian text into formal doc-comments or permanent code comments. Inside code, use Georgian **only** for temporary developer notes prefixed with `// [შენიშვნა]` (highlighting non-obvious decisions, pitfalls, or items to verify) so the user can easily find and delete them after reviewing the code.
 
 ## Naming conventions
 
@@ -129,7 +144,7 @@ Wrap operations that can fail (queries against external systems, file/HTTP work,
 ```bsl
 НачатьТранзакцию();
 Попытка
-    // ... სამუშაო, რომელიც ატომურად უნდა შესრულდეს ...
+    // ... атомарные операции ...
     ЗафиксироватьТранзакцию();
 Исключение
     ОтменитьТранзакцию();
@@ -189,7 +204,7 @@ The managed/web client **cannot block the UI thread**, so the old synchronous in
         НСтр("ru = 'Провести документ?'; ka = 'გავატარო დოკუმენტი?'"),
         РежимДиалогаВопрос.ДаНет);
     Если Ответ = КодВозвратаДиалога.Да Тогда
-        // დადასტურების შემდეგ - სერვერული გამოძახება
+        // [შენიშვნა] დადასტურების შემდეგ სრულდება სერვერული გამოძახება
         ПровестиНаСервере();
     КонецЕсли;
 КонецПроцедуры

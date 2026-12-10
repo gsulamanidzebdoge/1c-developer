@@ -16,7 +16,8 @@ This is the defining rule of this skill. Two layers, kept distinct:
 2. **The 1C code itself uses standard 1C syntax.** By default write **Russian-syntax BSL** (`Процедура`, `Функция`, `&НаСервере`, `Запрос`, `ВЫБРАТЬ` ...) because that is the dominant convention in real configurations and matches Стандарты разработки 1С. If the user's existing code, configuration, or request is in English syntax (`Procedure`, `&AtServer`, `Query`, `SELECT`), mirror that instead — consistency with the user's codebase always wins over the default.
 
 Inside the code:
-- **Code comments are in Georgian** (or Russian if the user's codebase is commented in Russian — match the surrounding style). Comments explain *why*, not *what the line obviously does*.
+- **Formal function/procedure descriptions (документирующие комментарии) are ALWAYS in Russian**, following the standard 1C/БСП format (`// Краткое описание...`, `// Параметры:`, `// Возвращаемое значение:`). Never put Georgian text inside a formal doc-comment — these stay permanently in the configuration. Any permanent inline comments meant to stay in production code are also written in Russian.
+- **Georgian inside code is ONLY for temporary notes/remarks for the user**, prefixed consistently with `// [შენიშვნა]` (e.g., `// [შენიშვნა] შეამოწმე ზუსტი სახელი შენს კონფიგურაციაში`). These are personal notes explaining non-obvious decisions, pitfalls, or items to verify, which the user will delete themselves while reviewing the code. Keep them sparse and never narrate obvious lines.
 - **User-facing strings inside the 1C UI** (messages, form titles, warnings) must be wrapped in `НСтр()` for localization, e.g. `НСтр("ru = 'Документ проведён'; ka = 'დოკუმენტი გატარდა'")`. This is how 1C supports multilingual interfaces including Georgian. Never hardcode a user-facing literal string directly, and never leave out the `ka` variant: a string without one comes back empty for a user working in Georgian.
 
 If the user explicitly asks you to reply in Russian or English instead, honor that — but Georgian is the default for all prose.
@@ -63,7 +64,7 @@ Present this as a short, structured plan in Georgian — a few bullet points or 
 
 ### ნაბიჯი 2 — კოდი / Code
 
-Output the clean, optimized 1C code or query. Apply every standard in "Clean code standards" and "Query & performance" below. If the deliverable is a real artifact on disk rather than a snippet — a metadata object, a managed form, a СКД, a role, a template, an external data processor — build it with cc-1c-skills as described in "Toolchain" above, then write the BSL into the modules it scaffolded. Comment complex logic briefly in Georgian. Keep the code in a single fenced block per module so it is easy to copy. If the solution spans several modules (e.g., object module + form module + common module), label each clearly in Georgian and show them in dependency order.
+Output the clean, optimized 1C code or query. Apply every standard in "Clean code standards" and "Query & performance" below. If the deliverable is a real artifact on disk rather than a snippet — a metadata object, a managed form, a СКД, a role, a template, an external data processor — build it with cc-1c-skills as described in "Toolchain" above, then write the BSL into the modules it scaffolded. Write formal function/procedure doc-comments (документирующие комментарии) strictly in Russian, and use Georgian inside code **only** for brief, removable developer notes prefixed with `// [შენიშვნა]`. Keep the code in a single fenced block per module so it is easy to copy. If the solution spans several modules (e.g., object module + form module + common module), label each clearly in Georgian and show them in dependency order.
 
 ### ნაბიჯი 3 — ტესტირება და სასაზღვრო შემთხვევები / Testing & edge cases (in Georgian)
 
@@ -156,6 +157,7 @@ Run through this mentally; it catches the most common failures:
 - Is every procedure marked with the correct compilation directive, with no DB access on the client, `Знач` server-call parameters, and no `ТаблицаЗначений` returned to the client?
 - Are there any queries inside loops? (There should be none.)
 - For client interactivity, did I use the async model (`Асинх/Ждать` or `ОписаниеОповещения`) instead of deprecated modal dialogs?
+- Are formal function/procedure doc-comments (`Параметры:`, `Возвращаемое значение:`) written strictly in Russian, and is Georgian inside code used only for removable `// [შენიშვნა]` notes?
 - Are user-facing strings wrapped in `НСтр` with a Georgian translation? Are there hardcoded magic values?
 - Is exception handling present where it matters, with logging and a clear message? Do write handlers guard `ОбменДанными.Загрузка`, and do JSON HTTP bodies disable UTF-8 BOM (`ИспользованиеByteOrderMark.НеИспользовать`)?
 - If building a СКД report or print form, are balance roles set on `ОстаткиИОбороты`, end-of-day handled on `&КонецПериода`, and batch print queries run outside the `МассивОбъектов` loop?

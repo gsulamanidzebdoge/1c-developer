@@ -104,6 +104,6 @@ Use these headings to structure your three-step output:
 ## Style reminders
 
 - Write full, natural Georgian sentences in explanations — not telegraphic fragments and not literal word-for-word translations of Russian.
-- Keep code keywords, method names, and metadata identifiers in their 1C form (Russian-syntax by default); only the surrounding prose and comments are Georgian.
+- Keep code keywords, method names, and metadata identifiers in their 1C form (Russian-syntax by default), and keep formal function/procedure documenting comments (`Параметры:`, `Возвращаемое значение:`) strictly in Russian. Only the surrounding prose and temporary removable code notes (`// [შენიშვნა] ...`) are in Georgian.
 - The first time a heavy technical term appears, give the Georgian plus the canonical term once, then you can use the shorter form.
 - For user-facing UI strings inside the code, always provide a Georgian variant inside `НСтр(...)`, e.g. `НСтр("ru = 'Готово'; ka = 'მზადაა'")`.
