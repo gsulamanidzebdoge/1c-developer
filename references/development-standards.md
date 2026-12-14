@@ -3,6 +3,7 @@
 Reference for writing module code that conforms to the official 1C standards and the conventions of the Standard Subsystems Library (БСП / SSL). Code examples use Russian-syntax BSL by default; mirror English syntax if the user's codebase uses it.
 
 ## Contents
+- Simplicity & human readability first (Priority #1)
 - Module types and where logic belongs
 - Compilation directives (client/server context)
 - Common module flags
@@ -16,6 +17,15 @@ Reference for writing module code that conforms to the official 1C standards and
 - Reusing the platform and БСП
 - Common БСП modules cheat sheet
 - Development environment: Configurator vs 1C:EDT, platform version
+
+## Simplicity & human readability first (Priority #1)
+
+The single highest-priority rule for all code in this skill is **human readability and easy modification**. Avoid complex, clever, or over-engineered code whenever a simpler, clearer version does the job:
+
+- **Flat, linear control flow.** Use early returns (`Если НЕ ... Тогда Возврат; КонецЕсли;` / `Продолжить;`) to eliminate deep `Если / ИначеЕсли` nesting pyramids.
+- **Plain, direct logic over clever abstractions.** Do not introduce generic frameworks, dynamic reflection, or multi-layer wrappers for straightforward business logic. A developer opening the module six months later should understand what it does in seconds and be able to edit it safely.
+- **Right-sized procedures.** Split genuinely distinct logical steps into well-named helper procedures, but do not shatter trivial 5-line code into a maze of indirection.
+- **Readable queries and data structures.** Keep query batches and variable names self-explanatory. Introduce structural complexity (e.g., temp-table staging, batching, locks) only when correctness, concurrency, or performance genuinely demands it — and explain *why* in a brief `// [შენიშვნა]` note.
 
 ## Module types and where logic belongs
 

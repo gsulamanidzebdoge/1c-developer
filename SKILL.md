@@ -107,8 +107,9 @@ Without the plugin, read `references/source-conversion.md` and follow it. The es
 
 These follow Стандарты разработки 1С. Full detail and templates in `references/development-standards.md`; the essentials:
 
+- **Simplicity & human readability first (Priority #1).** Avoid unnecessary complexity, clever tricks, and over-engineering. The #1 priority is code that a human developer can read top-to-bottom, understand immediately, and modify easily later. Prefer flat, linear control flow (early returns / guard clauses over deep nesting), plain descriptive names, and explicit logic over extra abstraction layers or dynamic indirection. Only add complexity when performance or concurrency genuinely requires it.
 - **Module structure with regions.** Organize modules with `#Область`/`#КонецОбласти` in the standard order (public interface, event handlers, private). It makes large modules navigable.
-- **Explicit and clean.** Declare variables explicitly; give procedures and variables descriptive names. Keep procedures short and single-purpose. Avoid `Выполнить()`/`Вычислить()` unless there is no alternative — they defeat static analysis and are a security and performance risk.
+- **Explicit and clean.** Declare variables explicitly; keep procedures focused and easy to follow. Avoid `Выполнить()`/`Вычислить()` unless there is no alternative — they defeat static analysis and are a security and performance risk.
 - **No hardcoded values.** Don't bury literals (status codes, account numbers, magic strings) in logic. Use Перечисления (enumerations), предопределённые элементы (predefined items), Константы, or parameters. This keeps configurations maintainable and translatable.
 - **Robust exception handling.** Wrap risky operations in `Попытка ... Исключение ... КонецПопытки`. In the handler, capture detail with `ИнформацияОбОшибке()` / `ПодробноеПредставлениеОшибки()`, write to the log via `ЗаписьЖурналаРегистрации`, and surface a clear localized message to the user with `НСтр`. Never swallow an exception silently.
 - **Reuse the platform and БСП (SSL).** Prefer existing platform methods and Библиотека стандартных подсистем (Standard Subsystems Library) procedures (e.g., `ОбщегоНазначения` / `CommonModule`) over re-implementing common functionality.
@@ -125,7 +126,7 @@ Read the relevant file when the task touches that area — don't load everything
 - `references/query-language-and-optimization.md` — query language syntax, virtual tables, temp tables/batches, the optimization checklist and anti-patterns. Read for any query work.
 - `references/locking-transactions-posting.md` — managed locks, deadlock avoidance, transactions, document posting (`ОбработкаПроведения`). Read whenever concurrency, transactions, or posting are involved.
 - `references/metadata-modeling.md` — how to choose between catalogs, documents, and register types; modeling patterns and examples. Read during the analysis step when designing data structures.
-- `references/configuration-extensions.md` — расширения конфигурации: borrowing objects, the `&Перед/&После/&Вместо/&ИзменениеИКонтроль` annotations, update-safe customization of vendor configs. Read when adapting a typical configuration (ERP/БП/УТ) without taking it off support.
+- `references/configuration-extensions.md` — расширения конфигурации: borrowing objects, `&Перед`/`&После`/`&Вместо` annotations (never `&ИзменениеИКонтроль`), update-safe customization of vendor configs. Read when adapting a typical configuration (ERP/БП/УТ) without taking it off support.
 - `references/integration-and-exchange.md` — HTTP/web services, outbound HTTP, JSON/XML/XDTO, REST, EnterpriseData + Конвертация данных, exchange plans, idempotency. Read for any integration or data-exchange task.
 - `references/platform-mechanisms.md` — background/scheduled jobs, long operations (ДлительныеОперации), functional options, event subscriptions, dynamic lists, access rights and RLS design. Read when the task uses any of these mechanisms.
 - `references/reports-skd-and-print-forms.md` — СКД (Data Composition System) query directives, balance roles, programmatic `ПриКомпоновкеРезультата`, print forms (`ТабличныйДокумент` / БСП «Печать»), and БСП external processors (`СведенияОВнешнейОбработке`). Read for any report, СКД, print form, or external-report task.
@@ -157,11 +158,12 @@ Run through this mentally; it catches the most common failures:
 - Is every procedure marked with the correct compilation directive, with no DB access on the client, `Знач` server-call parameters, and no `ТаблицаЗначений` returned to the client?
 - Are there any queries inside loops? (There should be none.)
 - For client interactivity, did I use the async model (`Асинх/Ждать` or `ОписаниеОповещения`) instead of deprecated modal dialogs?
+- Is the code as simple, flat, and human-readable as possible — easy for a developer to understand and modify later without unnecessary complexity or over-engineering?
 - Are formal function/procedure doc-comments (`Параметры:`, `Возвращаемое значение:`) written strictly in Russian, and is Georgian inside code used only for removable `// [შენიშვნა]` notes?
 - Are user-facing strings wrapped in `НСтр` with a Georgian translation? Are there hardcoded magic values?
 - Is exception handling present where it matters, with logging and a clear message? Do write handlers guard `ОбменДанными.Загрузка`, and do JSON HTTP bodies disable UTF-8 BOM (`ИспользованиеByteOrderMark.НеИспользовать`)?
 - If building a СКД report or print form, are balance roles set on `ОстаткиИОбороты`, end-of-day handled on `&КонецПериода`, and batch print queries run outside the `МассивОбъектов` loop?
-- If adapting a vendor configuration, did I use an extension with the safest annotation rather than a direct edit?
+- If adapting a vendor configuration, did I use an extension with `&Перед`/`&После` or `&Вместо` (never `&ИзменениеИКонтроль`) rather than a direct edit?
 - If the task was a review, did I report findings by severity with concrete fixes — not a rewrite — in Georgian?
 - Did I check for cc-1c-skills before building an artifact by hand — and, when it was there, validate with the matching `*-validate` instead of trusting the generated XML?
 - If the task was a conversion, did I run the plugin skill — or, without the plugin, run the platform command myself when I had a shell, or give a runnable script with logging and an exit-code check — against a base that holds the right configuration, and verify (or explain how to verify) the round trip and the reference types?

@@ -53,6 +53,7 @@ Use this when the user asks you to **review, audit, or critique existing 1C code
 - Heavy dynamic-list queries degrading list forms, or custom dynamic-list query missing `ОсновнаяТаблица`?
 
 ### 5. Standards & maintainability
+- Is the code unnecessarily complex, deeply nested, or over-engineered? Priority #1 is human readability and easy modification — flag tangled control flow or needless abstractions that can be written simply and flatly (🟠/🟡).
 - Module organized with `#Область` regions in standard order?
 - Hardcoded magic values (statuses, codes, GUIDs) instead of Перечисления / предопределённые элементы / Константы?
 - `Выполнить()` / `Вычислить()` on dynamic strings (static-analysis, performance, and injection risk)?
@@ -78,7 +79,8 @@ Use this when the user asks you to **review, audit, or critique existing 1C code
 - Modal/synchronous dialogs (`Предупреждение`, `Вопрос`) in code meant for the web client, instead of the async `ПоказатьПредупреждение`/`ПоказатьВопрос` or `Асинх/Ждать` model? See `development-standards.md`.
 
 ### 9. Extensions (if reviewing an extension)
-- `&Вместо` used where `&После`/`&Перед`/`&ИзменениеИКонтроль` would be safer?
+- `&ИзменениеИКонтроль` used anywhere? Flag it and recommend `&Перед`/`&После`, `&Вместо`, or another clean alternative instead (🟠).
+- `&Вместо` used where `&После`/`&Перед` would suffice, or missing `ПродолжитьВызов(...)` / delegation to an own common module?
 - Business logic stuffed into a borrowed module instead of the extension's own module?
 - See `configuration-extensions.md`.
 

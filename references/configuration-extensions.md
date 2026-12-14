@@ -7,7 +7,7 @@ How to customize a vendor or third-party configuration (1С:ERP, Бухгалт�
 - How an extension attaches: borrowing vs. own objects
 - Module method annotations and execution order
 - Choosing the right annotation (the decision that matters most)
-- &ИзменениеИКонтроль for surgical code changes
+- Using &Вместо cleanly (and why we do not use &ИзменениеИКонтроль)
 - Update resilience and what breaks on a base update
 - Safe mode, privileges, and scope
 - Practical checklist
@@ -33,8 +33,9 @@ To hook a procedure/function of a borrowed module, declare a method in the exten
 
 - `&Перед("ИмяМетода")` (Before) — your code runs **before** the base method.
 - `&После("ИмяМетода")` (After) — your code runs **after** the base method (most common for "also do X").
-- `&Вместо("ИмяМетода")` (Instead) — your code **replaces** the base method entirely. You may call the original explicitly via `ПродолжитьВызов(...)`.
-- `&ИзменениеИКонтроль("ИмяМетода")` (Change & Control) — surgically patch the *text* of the base method (see its own section).
+- `&Вместо("ИмяМетода")` (Instead) — your code **replaces** the base method, with the option to invoke the original explicitly via `ПродолжитьВызов(...)`.
+
+**Do NOT use `&ИзменениеИКонтроль`.** In this workflow, `&ИзменениеИКонтроль` (`#Вставка`/`#Удаление`) is prohibited — use `&Перед`/`&После`, `&Вместо`, or another clean alternative (event subscriptions, own commands/forms/modules).
 
 ```bsl
 // Расширение модуля объекта Документ.РеализацияТоваровУслуг
@@ -53,30 +54,26 @@ Do **not** design logic that depends on the relative order of two different exte
 
 ## Choosing the right annotation (the decision that matters most)
 
-- **Prefer `&После` / `&Перед`.** They leave the base method intact, so a vendor change to that method does not silently break your addition. Reach for these first.
-- **Avoid `&Вместо` unless you truly must replace behavior.** It is the riskiest: it shadows the base method and does **not** track changes to it. If the vendor later fixes a bug or changes logic in that method, your `&Вместо` keeps running the old replacement and you get no warning. If you must use it, call `ПродолжитьВызов(...)` to run the original where appropriate, and document why a full replacement was unavoidable.
-- **Use `&ИзменениеИКонтроль` for targeted edits** inside an otherwise-standard method — it gives you the safety of automatic change tracking (next section).
+- **Prefer `&После` / `&Перед` (or own objects / event subscriptions) first.** Whenever wrapping the base method or subscribing to an event suffices, they leave the base method untouched and keep the extension simple, readable, and resilient.
+- **When you need to change behavior inside a base method, use `&Вместо` (or another clean alternative) — never `&ИзменениеИКонтроль`.** Call `ПродолжитьВызов(...)` whenever the original base logic still applies, keep the override short and readable, and put your custom logic in your own common module.
 
-## &ИзменениеИКонтроль for surgical code changes
+## Using &Вместо cleanly (and why we do not use &ИзменениеИКонтроль)
 
-When you need to change a few lines *inside* a long base method (not wrap it), `&ИзменениеИКонтроль` copies the controlled method and lets you edit it with preprocessor directives:
+We deliberately avoid `&ИзменениеИКонтроль` (`#Вставка`/`#Удаление`) because copying large base methods with preprocessor patches makes code hard to read and modify, bloats diffs, and causes extensions to fail to attach on harmless vendor edits. Instead, prefer `&Перед`/`&После` or a clean `&Вместо` (or an alternative such as an event subscription or separate command):
 
 ```bsl
-&ИзменениеИКонтроль("ЗаполнитьЦеныПоУмолчанию")
+// Расширение модуля: перехват через &Вместо с делегированием логики в собственный общий модуль
+&Вместо("ЗаполнитьЦеныПоУмолчанию")
 Процедура Расш_ЗаполнитьЦеныПоУмолчанию(Парам)
-    // ... unchanged base lines ...
-    #Вставка
-    // [შენიშვნა] დამატებითი ფასდაკლების ლოგიკა
+    // [შენიშვნა] თუ საბაზო ლოგიკაც გვჭირდება, ჯერ ვიძახებთ ПродолжитьВызов(Парам), შემდეგ ვამატებთ ჩვენს კორექტირებას
+    ПродолжитьВызов(Парам);
     Парам.Цена = МойМодуль.СкорректироватьЦену(Парам.Цена, Парам.Контрагент);
-    #КонецВставки
-    // ... unchanged base lines ...
-    #Удаление
-    // [შენიშვნა] ეს ბლოკი ტიპურ კოდში იყო და ვშლით
-    #КонецУдаления
 КонецПроцедуры
 ```
 
-The key safety property: the platform **controls** the surrounding base text. If the vendor changes that method on the next update, the platform detects the mismatch, **does not apply** the extension, and notifies the developer to review — so you can never unknowingly run a patch against changed code. This is why `&ИзменениеИКонтроль` is the workhorse annotation for adapting typical configurations: it combines a precise edit with an automatic update guard.
+When the base method cannot be wrapped with `ПродолжитьВызов(...)` and must be replaced completely:
+- Keep the `&Вместо` method as simple and readable as possible — delegate custom business logic to your own common module so a developer can understand and modify it without wading through copied vendor boilerplate.
+- Note in a brief Russian comment (and in your Georgian explanation) which base method is replaced and why, so it is straightforward to audit after a vendor update.
 
 ## Update resilience and what breaks on a base update
 
@@ -95,7 +92,6 @@ The key safety property: the platform **controls** the surrounding base text. If
 
 - Is this a supported vendor config? → extension, not a direct edit.
 - Is custom logic in my **own** module, with borrowed modules holding only thin hooks?
-- Did I prefer `&После`/`&Перед`, and justify any `&Вместо`?
-- For in-method edits, did I use `&ИзменениеИКонтроль` so the platform guards against base changes?
+- Did I avoid `&ИзменениеИКонтроль` completely — using `&После`/`&Перед` first, and `&Вместо` (with `ПродолжитьВызов(...)` where applicable) or another clean alternative when base behavior must change?
 - Are added objects clearly prefixed?
 - Did I note the re-test-after-update obligation for the user, in Georgian?

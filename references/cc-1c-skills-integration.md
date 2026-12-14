@@ -156,7 +156,7 @@ Nikolay Shirokov-ის ღია (MIT) სქილების ნაკრე
 `erf-init --WithSKD` → `skd-compile` (JSON DSL) → `skd-validate` → `erf-validate` → `erf-build`
 
 **გაფართოება ტიპურ კონფიგურაციაზე**
-`cf-info -Mode brief` → `cfe-init -Purpose Patch|Customization|AddOn` → `cfe-borrow` (საჭიროებისას `-BorrowMainAttribute`) → `meta-edit` / `form-edit` (საკუთარი რეკვიზიტები) → `cfe-patch-method` → `cfe-validate` → `cfe-diff -Mode A`
+`cf-info -Mode brief` → `cfe-init -Purpose Patch|Customization|AddOn` → `cfe-borrow` (საჭიროებისას `-BorrowMainAttribute`) → `meta-edit` / `form-edit` (საკუთარი რეკვიზიტები) → `cfe-patch-method` (მხოლოდ `&Перед`/`&После`/`&Вместо` — **`&ИзменениеИКонтроль` არ გამოიყენება**) → `cfe-validate` → `cfe-diff -Mode A`
 **თანმიმდევრობა აქ მნიშვნელოვანია:** ყველა `cfe-borrow` ერთად, პირველად — შემდგომი გადაღება `form-edit`-ის შედეგს შლის (იხ. §8).
 
 **ბეჭდვითი ფორმა**
